@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>House Price Predictor</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #080a0e;
+      --card: #0e1117;
+      --border: #1c2130;
+      --gold: #c9a84c;
+      --gold-light: #f0d080;
+      --gold-dim: rgba(201,168,76,0.12);
+      --text: #e8eaf2;
+      --muted: #4a5168;
+      --success: #4ade80;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(201,168,76,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(201,168,76,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Radial glow */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -20%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 800px;
+      height: 500px;
+      background: radial-gradient(ellipse, rgba(201,168,76,0.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #root { position: relative; z-index: 1; }
+
+    .app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 24px;
+    }
+
+    /* ── Header ── */
+    .header {
+      text-align: center;
+      margin-bottom: 48px;
+      animation: fadeDown 0.8s ease both;
+    }
+    .header-eyebrow {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .header-eyebrow::before,
+    .header-eyebrow::after {
+      content: '';
+      width: 40px;
+      height: 1px;
+      background: var(--gold);
+      opacity: 0.4;
+    }
+    .header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.4rem, 5vw, 3.8rem);
+      font-weight: 900;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #f0d080 0%, #c9a84c 50%, #a07830 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -1px;
+    }
+    .header-sub {
+      margin-top: 12px;
+      font-size: 14px;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Main grid ── */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      width: 100%;
+      max-width: 900px;
+    }
+    @media (max-width: 680px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      animation: fadeUp 0.7s ease both;
+    }
+    .card:nth-child(2) { animation-delay: 0.1s; }
+    .card:nth-child(3) { animation-delay: 0.2s; }
+    .card-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── Input group ── */
+    .input-group { margin-bottom: 22px; }
+    .input-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .input-value-badge {
+      background: var(--gold-dim);
+      color: var(--gold);
+      border: 1px solid rgba(201,168,76,0.25);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 12px;
+      letter-spacing: 0;
+      font-weight: 500;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+    .input-wrap .unit {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 12px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    input[type="number"] {
+      width: 100%;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 44px 13px 16px;
+      color: var(--text);
+      font-size: 15px;
+      font-family: 'DM Sans', sans-serif;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+    input[type="number"]:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(201,168,76,0.1);
+    }
+
+    /* ── Slider ── */
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 3px solid var(--bg);
+      box-shadow: 0 0 8px rgba(201,168,76,0.5);
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+
+    /* Bedroom dots */
+    .bed-dots {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .bed-dot {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: var(--muted);
+      transition: all 0.2s;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .bed-dot.active {
+      background: var(--gold-dim);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* ── Button ── */
+    .predict-btn {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, #c9a84c, #a07830);
+      color: #080a0e;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.25s;
+      margin-top: 4px;
+      position: relative;
+      overflow: hidden;
+    }
+    .predict-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #f0d080, #c9a84c);
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+    .predict-btn:hover::before { opacity: 1; }
+    .predict-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(201,168,76,0.3); }
+    .predict-btn:active { transform: translateY(0); }
+    .predict-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+    .predict-btn span { position: relative; z-index: 1; }
+
+    /* ── Result Panel ── */
+    .result-card {
+      grid-column: 1 / -1;
+    }
+    .result-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 20px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .result-empty .icon {
+      font-size: 2.5rem;
+      opacity: 0.3;
+    }
+    .result-empty p { font-size: 13px; letter-spacing: 0.3px; }
+
+    .result-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 580px) {
+      .result-content { grid-template-columns: 1fr; }
+    }
+
+    .result-stat {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s ease, border-color 0.3s;
+    }
+    .result-stat.main-stat {
+      background: var(--gold-dim);
+      border-color: rgba(201,168,76,0.3);
+    }
+    .result-stat.main-stat::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+    .stat-label {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .stat-value {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1;
+    }
+    .main-stat .stat-value {
+      font-size: 2.2rem;
+      background: linear-gradient(135deg, #f0d080, #c9a84c);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .stat-note {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* ── Info row ── */
+    .info-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .info-chip {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .info-chip .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    /* ── Error ── */
+    .error-msg {
+      margin-top: 14px;
+      padding: 12px 16px;
+      background: rgba(239,68,68,0.08);
+      border: 1px solid rgba(239,68,68,0.25);
+      border-radius: 10px;
+      color: #f87171;
+      font-size: 13px;
+    }
+
+    /* ── Loading spinner ── */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(8,10,14,0.3);
+      border-top-color: #080a0e;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    /* ── Footer ── */
+    .footer {
+      margin-top: 40px;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-align: center;
+      animation: fadeUp 0.8s 0.4s ease both;
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes popIn {
+      0%   { opacity: 0; transform: scale(0.92); }
+      60%  { transform: scale(1.02); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .pop-in { animation: popIn 0.4s ease both; }
+
+    /* Number counter animation */
+    @keyframes countUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .count-anim { animation: countUp 0.5s ease both; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useRef } = React;
+
+function formatCurrency(val) {
+  return '$' + Math.round(val).toLocaleString('en-US');
+}
+
+function App() {
+  const [sqft, setSqft] = useState('');
+  const [bedrooms, setBedrooms] = useState(3);
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [key, setKey] = useState(0);
+
+  async function predict() {
+    setError('');
+    setResult(null);
+    if (!sqft || +sqft <= 0) {
+      setError('Please enter a valid square footage.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sqft: +sqft, bedrooms })
+      });
+      const data = await res.json();
+      if (data.error) {
+        setError(data.error);
+      } else {
+        setResult(data);
+        setKey(k => k + 1);
+      }
+    } catch {
+      setError('Network error. Is the Flask server running?');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="app">
+
+      {/* Header */}
+      <div className="header">
+        <div className="header-eyebrow">AI · Linear Regression · Kaggle Dataset</div>
+        <h1>House Price Predictor</h1>
+        <p className="header-sub">Enter property details below to get an instant market estimate</p>
+      </div>
+
+      {/* Grid */}
+      <div className="main-grid">
+
+        {/* Input Card */}
+        <div className="card">
+          <div className="card-title">Property Details</div>
+
+          <div className="input-group">
+            <div className="input-label">
+              <span>Living Area</span>
+              {sqft && <span className="input-value-badge">{Number(sqft).toLocaleString()} sqft</span>}
+            </div>
+            <div className="input-wrap">
+              <input
+                type="number"
+                placeholder="e.g. 1800"
+                value={sqft}
+                onChange={e => setSqft(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && predict()}
+                min="100" max="20000"
+              />
+              <span className="unit">ft²</span>
+            </div>
+          </div>
+
+          <div className="input-group">
+            <div className="input-label">
+              <span>Bedrooms</span>
+              <span className="input-value-badge">{bedrooms} bed</span>
+            </div>
+            <input
+              type="range"
+              min="1" max="8"
+              value={bedrooms}
+              onChange={e => setBedrooms(+e.target.value)}
+            />
+            <div className="bed-dots">
+              {[1,2,3,4,5,6,7,8].map(n => (
+                <div
+                  key={n}
+                  className={`bed-dot ${bedrooms === n ? 'active' : ''}`}
+                  onClick={() => setBedrooms(n)}
+                >{n}</div>
+              ))}
+            </div>
+          </div>
+
+          <button
+            className="predict-btn"
+            onClick={predict}
+            disabled={loading}
+          >
+            <span>
+              {loading && <span className="spinner"></span>}
+              {loading ? 'Estimating…' : 'Estimate Price'}
+            </span>
+          </button>
+
+          {error && <div className="error-msg">⚠️ {error}</div>}
+        </div>
+
+        {/* Model Info Card */}
+        <div className="card">
+          <div className="card-title">Model Info</div>
+
+          <div style={{display:'flex', flexDirection:'column', gap:'14px'}}>
+            {[
+              { label: 'Algorithm', value: 'Linear Regression' },
+              { label: 'Dataset', value: 'Kaggle — House Prices' },
+              { label: 'Training Samples', value: '1,460 rows' },
+              { label: 'R² Score', value: '0.5577' },
+              { label: 'Features Used', value: 'GrLivArea, Bedrooms' },
+              { label: 'Price Range', value: '±10% confidence' },
+            ].map(item => (
+              <div key={item.label} style={{
+                display:'flex', justifyContent:'space-between',
+                alignItems:'center', paddingBottom:'12px',
+                borderBottom:'1px solid var(--border)'
+              }}>
+                <span style={{fontSize:'12px', color:'var(--muted)', letterSpacing:'0.5px'}}>{item.label}</span>
+                <span style={{fontSize:'13px', fontWeight:'500', color:'var(--text)'}}>{item.value}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="info-row" style={{marginTop:'20px'}}>
+            <div className="info-chip"><span className="dot"></span>Model Ready</div>
+            <div className="info-chip"><span className="dot"></span>Flask API</div>
+            <div className="info-chip"><span className="dot"></span>React UI</div>
+          </div>
+        </div>
+
+        {/* Result Card */}
+        <div className="card result-card">
+          <div className="card-title">Prediction Result</div>
+
+          {!result ? (
+            <div className="result-empty">
+              <div className="icon">🏠</div>
+              <p>Enter property details and click <strong style={{color:'var(--gold)'}}>Estimate Price</strong> to see your result</p>
+            </div>
+          ) : (
+            <div className="result-content pop-in" key={key}>
+              <div className="result-stat">
+                <div className="stat-label">Conservative Low</div>
+                <div className="stat-value count-anim">{formatCurrency(result.range_low)}</div>
+                <div className="stat-note">−10% estimate</div>
+              </div>
+              <div className="result-stat main-stat">
+                <div className="stat-label">Predicted Price</div>
+                <div className="stat-value">{formatCurrency(result.price)}</div>
+                <div className="stat-note">Model estimate</div>
+              </div>
+              <div className="result-stat">
+                <div className="stat-label">Optimistic High</div>
+                <div className="stat-value count-anim">{formatCurrency(result.range_high)}</div>
+                <div className="stat-note">+10% estimate</div>
+              </div>
+            </div>
+          )}
+        </div>
+
+      </div>
+
+      <div className="footer">Built with Flask · Scikit-Learn · React · Linear Regression</div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
